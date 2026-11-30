@@ -142,7 +142,13 @@ async function kmBuildSite(cssText) {
   });
 
   // ---- 既存の作業事例（公開済みの投稿）を読み取る ----
-  const posts = await wp.apiFetch({ path: "/wp/v2/posts?per_page=100&status=publish&_fields=id,date,link,content" });
+  // コラムが増えて100件を超えても古い事例が抜けないように、全ページ分を読む
+  const posts = [];
+  for (let page = 1; ; page++) {
+    const part = await wp.apiFetch({ path: `/wp/v2/posts?per_page=100&page=${page}&status=publish&_fields=id,date,link,content` });
+    posts.push(...part);
+    if (part.length < 100) break;
+  }
   const cases = posts
     .map((p) => {
       const t = new DOMParser().parseFromString(p.content.rendered, "text/html").body.textContent.replace(/\s+/g, " ").trim();
@@ -430,6 +436,43 @@ async function kmBuildSite(cssText) {
     blocks: () => lp([
       answer("<strong>家の鍵をなくして入れないときは、鍵屋に鍵を開けてもらうのが一番早い方法です。</strong>鍵マッハ24は24時間受付、東京都内に最短5分で到着し、作業前に総額をお伝えします。"),
       telButton(),
+      G("km-box", [
+        H("お電話の前に知っておいてほしいこと", 3),
+        L([
+          "鍵開けは<strong>合計22,000円〜</strong>（8時〜20時・税込）。夜は割増があります",
+          "鍵が開かなかったら<strong>0円</strong>",
+          "鍵開けには<strong>本人確認</strong>が必要です（身分証が家の中なら、開けた後でも大丈夫）",
+          "お支払いは<strong>作業のあと</strong>です",
+        ]),
+      ]),
+      G("km-section", [
+        H("鍵開けの料金"),
+        T([priceBase, ...priceOpen]),
+        H("時間帯ごとの合計の目安（税込）", 3),
+        T([["8時〜20時", "22,000円〜"], ["20時〜24時（深夜割増5,500円を含む）", "27,500円〜"], ["24時〜8時（深夜・早朝割増8,800円を含む）", "30,800円〜"]]),
+        priceNote(),
+        P(`安否確認などで警察の到着を待つ場合は、最初の20分が1,100円、以降10分ごとに1,100円かかります。家族や入居者と連絡が取れないときは${A("/anpi-kakunin/", "安否確認の鍵開け")}をご覧ください。`, "km-note"),
+        cheapWarning(),
+      ]),
+      G("km-section", [
+        G("km-box", [
+          H("お電話で伝えていただきたい3つ", 3),
+          L(["<strong>いまいる場所</strong>（住所や目印）", "<strong>建物の種類</strong>（戸建て・マンション・アパート）", "<strong>困っている状況</strong>（鍵をなくした、鍵が回らない など）"], "", true),
+          P("鍵の種類は、分かる場合だけで大丈夫です。", "km-note"),
+        ]),
+        ...flow(),
+        P("お支払いは作業のあとなので、お財布が家の中にあっても、開けた後にお支払いいただけます。スマホのタッチ決済は、対応するスマホと事前の設定が必要です。"),
+      ]),
+      G("km-section", [
+        H("本人確認について"),
+        P("鍵開けは、防犯のため必ずご本人であることを確認してから行います。確認は顔写真付きの身分証（運転免許証、マイナンバーカード、パスポート、在留カードなど）で行います。身分証が家の中にある場合は、開けた後に確認させていただきます。顔写真付きの身分証をお持ちでない場合は、不動産の契約書や公共料金の支払い書などで確認します。ご本人以外のお部屋は開けられません。"),
+        idDocs(),
+      ]),
+      G("km-section", [
+        H("鍵やドアは傷つきませんか？"),
+        P("ディンプルキーを含め、ほとんどの鍵は壊さずに開けられます。壊して開けるのは、ほかに開ける方法がない場合だけです。作業前に理由をご説明し、ご了承をいただいてから行います。作業の後は、ドアや鍵に傷がないかをお客様と一緒に確認します。"),
+        ...rules(),
+      ]),
       G("km-section", [
         H("こんなときにご依頼ください"),
         P("鍵マッハ24でご相談がいちばん多いのは「外出中に鍵をなくした」、次が「鍵が折れて家に入れない」、その次が「鍵は刺さるのに開きにくい・抜けにくい」です。"),
@@ -445,13 +488,7 @@ async function kmBuildSite(cssText) {
       stats(),
       G("km-section", [H("どんなお困りですか？"), tiles()]),
       G("km-section km-band", [H("鍵をなくしたお客様の声"), voiceList(cases.filter((c) => isHome(c) && (isLost(c) || isStuck(c))), 3)]),
-      G("km-section", [H("鍵開けの料金"), T([priceBase, ...priceOpen]), priceNote(), cheapWarning()]),
-      G("km-section", [...rules(), ...flow()]),
-      G("km-section", [
-        H("本人確認について"),
-        P("鍵開けは、防犯のため必ずご本人であることを確認してから行います。確認は顔写真付きの身分証（運転免許証、マイナンバーカード、パスポート、在留カードなど）で行います。身分証が家の中にある場合は、開けた後に確認させていただきます。顔写真付きの身分証をお持ちでない場合は、不動産の契約書や公共料金の支払い書などで確認します。ご本人以外のお部屋は開けられません。"),
-        idDocs(),
-      ]),
+      G("km-section", [H("鍵の紛失・締め出しの作業事例"), caseList(cases.filter((c) => isHome(c) && (isLost(c) || isStuck(c))), 8)]),
       G("km-section", [
         H("賃貸のお部屋の場合"),
         P(`賃貸でも、入居者ご本人からのご依頼で鍵を開けられます。合鍵があるかどうか、鍵交換のルールがあるかは、管理会社か大家さんに確認してください。夜間で連絡がつかないときは、先に鍵開けだけ行い、交換は後日相談しても大丈夫です。詳しくは${A("/chintai-kagi-funshitsu/", "賃貸で鍵をなくしたら")}をご覧ください。`),
@@ -470,7 +507,17 @@ async function kmBuildSite(cssText) {
         ], "km-steps", true),
         P(A("/kagi-nakushita/", "詳しく：家の鍵をなくしたときにまずやること →")),
       ]),
-      G("km-section", [H("鍵の紛失・締め出しの作業事例"), caseList(cases.filter((c) => isHome(c) && (isLost(c) || isStuck(c))), 8)]),
+      G("km-section", [
+        H("運営会社"),
+        L([
+          "会社名：株式会社H-GATE（2022年6月設立）",
+          "代表：代表取締役 寺内 大将",
+          "所在地：〒115-0045 東京都北区赤羽1-7-9 赤羽第一葉山ビル4F",
+          `電話：${TEL_TEXT}（24時間受付）`,
+          "インボイス（適格請求書発行事業者）登録番号：T9012301013027",
+        ]),
+        P(A("/%e4%bc%9a%e7%a4%be%e6%a6%82%e8%a6%81/", "会社概要を見る →")),
+      ]),
       G("km-section km-band", faqBlocks(FAQ_LOST)),
       relatedCols("nakushita", "鍵をなくした・開かないときのコラム"),
       G("km-section", [H("対応エリア"), areaLinks()]),
