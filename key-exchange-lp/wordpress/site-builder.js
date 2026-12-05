@@ -439,7 +439,7 @@ async function kmBuildSite(cssText) {
       G("km-box", [
         H("お電話の前に知っておいてほしいこと", 3),
         L([
-          "鍵開けは<strong>合計22,000円〜</strong>（8時〜20時・税込）。夜は割増があります",
+          "基本料金<strong>5,500円</strong>（出張・お見積もり込み）＋別途、鍵開けの作業料金16,500円〜（税込）。深夜は割増があります",
           "鍵が開かなかったら<strong>0円</strong>",
           "鍵開けには<strong>本人確認</strong>が必要です（身分証が家の中なら、開けた後でも大丈夫）",
           "お支払いは<strong>作業のあと</strong>です",
@@ -447,12 +447,28 @@ async function kmBuildSite(cssText) {
       ]),
       G("km-section", [
         H("鍵開けの料金"),
-        T([priceBase, ...priceOpen]),
-        H("時間帯ごとの合計の目安（税込）", 3),
-        T([["8時〜20時", "22,000円〜"], ["20時〜24時（深夜割増5,500円を含む）", "27,500円〜"], ["24時〜8時（深夜・早朝割増8,800円を含む）", "30,800円〜"]]),
-        priceNote(),
+        // 2026/12/6 大きい数字は基本料金だけ。作業料金は別途かかることを同じ囲みの中に必ず書く（誤解を招かないため）
+        HTML('<div style="max-width:480px;margin:0 auto;padding:22px 16px;background:#fff;border:2px solid #0b2a5b;border-radius:12px;text-align:center;color:#1a2233">'
+          + '<p style="margin:0;font-size:17px;font-weight:700">基本料金（出張・お見積もり込み）</p>'
+          + '<p style="margin:0;font-size:56px;font-weight:900;line-height:1.3;color:#d9291c">5,500<span style="font-size:24px">円</span></p>'
+          + '<p style="margin:0 0 14px;font-size:18px;font-weight:700">＋別途、鍵開けの作業料金 16,500円〜</p>'
+          + '<p style="margin:0;padding:10px;background:#0b2a5b;color:#fff;border-radius:8px;font-size:20px;font-weight:900">開かなければ 0円</p>'
+          + '<p style="margin:10px 0 0;font-size:14px;line-height:1.7">税込。深夜は割増があります。作業前に書面でお見積もりをお出しします。</p>'
+          + "</div>"),
+        P("深夜の割増は、20時〜24時が5,500円、24時〜8時が8,800円です。到着してお見積もりをお出しする時刻で決まります。料金の内容は、お電話の時点でご説明します。部品が必要な作業は部品代がかかります。"),
         P(`安否確認などで警察の到着を待つ場合は、最初の20分が1,100円、以降10分ごとに1,100円かかります。家族や入居者と連絡が取れないときは${A("/anpi-kakunin/", "安否確認の鍵開け")}をご覧ください。`, "km-note"),
-        cheapWarning(),
+        G("km-box", [
+          H("表示の金額のほかに何がかかるか、全部書いています", 3),
+          L([
+            "基本料金に<strong>作業料金</strong>が加わります",
+            "20時〜翌8時は<strong>深夜割増</strong>が加わります",
+            "スタッフが出発した後にお客様のご都合でキャンセルした場合は、基本料金をいただきます",
+            "お見積もりより高く請求しません",
+          ]),
+          P(A("/price/", "料金表をすべて見る →")),
+        ]),
+        H("時間帯ごとの合計の目安（税込）", 3),
+        T([["8時〜20時", "22,000円〜"], ["20時〜24時", "27,500円〜"], ["24時〜8時", "30,800円〜"]]),
       ]),
       G("km-section", [
         G("km-box", [
